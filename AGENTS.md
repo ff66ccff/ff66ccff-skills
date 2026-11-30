@@ -21,4 +21,5 @@
 2. **软约束区分触发面**：阶段管控型技能（`ff66ccff`、`ff-initial`、`ff-specwrite`、`ff-update`）在 `description` 中写明显式请求或上游拍板前置条件以抑制抢跑，同时保留跨技能串联通道（如 `ff-perf` 自动拉起 `ff-specwrite`）；设计型（`ff-design`）与动作型（`ff-develop`、`ff-debug`、`ff-review`、`ff-perf`、`ff-visualize`）技能支持代理按情境自发调用，其中 `ff-design` 先于 `ff-develop`。
 3. **契合 `dsh` 执行边界**：向用户提问统一留在主会话，子代理仅做只读事实搜集或接收精简上下文指针执行独立任务；正文按工程能力描述，不硬编码特定宿主私有工具名，不泄漏本机绝对路径。
 4. **人类与代理同样好读**：主文档 `SKILL.md` 采用“顶部速览 + 分步清单 + 清晰红线”结构，每行只说清一件事；较长的模板、工具表或细项清单放入同目录 `references/` 按需读取。业务规格文档统一用首行 `Status: draft|approved (YYYY-MM-DD)` 与 `git diff docs/` 跟踪变更。
-5. **版本控制边界**：未经用户明确要求，不在本仓库执行自动提交、推送或全局宿主配置安装。
+5. **改动后轻量自检**：修改技能或参考文档后，核对 10 份 Frontmatter（单行 `name`/`description`、`Use when ` 前缀、不复述内部步骤）、相对链接有效性、`docs/install-guide.md` 与 `README.md` 中的分类计数及 `schema.md` 与模板校验的一致性。全仓相对链接一行自检：`python -c 'import pathlib,re; bad=[(str(f),l) for f in pathlib.Path(".").rglob("*.md") for l in re.findall(r"\]\((?!https?://|#)([^)#]+)",f.read_text("utf-8")) if not (f.parent/l).resolve().exists()]; assert not bad, bad; print("links OK")'`
+6. **版本控制边界**：未经用户明确要求，不在本仓库执行自动提交、推送或全局宿主配置安装。

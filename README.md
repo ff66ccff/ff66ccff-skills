@@ -26,7 +26,7 @@
   [ff-develop] 按依赖序拆 tasks.md · 干净子代理 TDD 逐项实现 ◄──► [ff-debug] 稳定复现命令 · 可证伪假设 · 外科修复
        │
        ▼
-  [ff-review] 双视角干净子代理并行审查(Spec+架构 / 状态+安全+设计系统+a11y) + 行为等价简化
+  [ff-review] 双视角干净子代理并行审查(Spec+架构 / 状态+安全+可靠性+前端体验) + 行为等价简化
        │
        ▼
   [ff-update] 结构清理 · 测试门禁 · 密钥扫描 · Commit / Push / PR / Worktree 清理
@@ -64,6 +64,8 @@
 
 所有技能命名严格匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`，不使用伪造的 `::` 语法：
 
+> 宿主目录、环境变量与调用语法会随产品版本变化；下表最后更新于 2026-11-30。安装前请让代理先以各宿主当前官方文档或 `--help` 为准。
+
 | 宿主（Harness） | 用户级全局目录 / 项目级目录 | 调用示例 |
 | :--- | :--- | :--- |
 | **DeepSeek Harness (`dsh`)** | `${DSH_HOME:-~/.dsh}/skills`（或 `~/.agents/skills`） / `.dsh/skills`（或 `.agents/skills`） | `/ff-design`、`/ff66ccff` 或由模型自发调用 |
@@ -78,4 +80,6 @@
 
 ## 四、溯源与许可证
 
-演进记录见 [CHANGELOG.md](CHANGELOG.md)；上游开源项目致谢与许可证原文见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 [LICENSES/](LICENSES/)。
+本仓库原创内容采用 [CC BY-NC 4.0](LICENSE) 许可（禁止商业使用）；第三方组件的许可与归属见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 [LICENSES/](LICENSES/)。
+
+演进记录见 [CHANGELOG.md](CHANGELOG.md)。

@@ -1,0 +1,22 @@
+# 可重建的本地输出与依赖。
+/dist/
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.py[cod]
+/.worktrees/
+.review-diff.patch
+
+# 操作系统与编辑器杂项。
+.DS_Store
+Thumbs.db
+
+# 个人配置与秘密文件。
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key

@@ -1,0 +1,18 @@
+{
+  "name": "ff66ccff-local",
+  "description": "Local marketplace entry for ff66ccff self-contained development workflow skills.",
+  "owner": {
+    "name": "ff66ccff"
+  },
+  "plugins": [
+    {
+      "name": "ff66ccff",
+      "source": "./",
+      "description": "Self-contained cross-harness development workflow skills (ff66ccff + ff-*).",
+      "author": {
+        "name": "ff66ccff"
+      },
+      "license": "MIT"
+    }
+  ]
+}

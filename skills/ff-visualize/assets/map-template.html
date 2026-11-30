@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Architecture Atlas</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f8f9fa;
+    --panel: #ffffff;
+    --panel-alt: #f1f3f5;
+    --text: #18181b;
+    --muted: #4b5563;
+    --border: #cbd5e1;
+    --node-stroke: #5b697d;
+    --edge-stroke: #475569;
+    --edge-label-bg: #ffffff;
+    --edge-label-border: #5b697d;
+    --edge-label-text: #1e293b;
+    --accent: #0f62fe;
+    --accent-soft: #e0ecff;
+    --badge-bg: #e0ecff;
+    --badge-text: #0a47b8;
+    --badge-border: #5b697d;
+    --upstream: #0369a1;
+    --downstream: #047857;
+    --flow: #9a4508;
+    --error-bg: #fef2f2;
+    --error-border: #dc2626;
+    --error-text: #991b1b;
+    --warn-bg: #fffbeb;
+    --warn-border: #b45309;
+    --warn-text: #92400e;
+    --focus-ring: #0f62fe;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216;
+      --panel: #171b21;
+      --panel-alt: #1f252e;
+      --text: #f4f4f5;
+      --muted: #cbd5e1;
+      --border: #475569;
+      --node-stroke: #8898af;
+      --edge-stroke: #94a3b8;
+      --edge-label-bg: #171b21;
+      --edge-label-border: #8898af;
+      --edge-label-text: #e2e8f0;
+      --accent: #60a5fa;
+      --accent-soft: #1b3152;
+      --badge-bg: #1b3152;
+      --badge-text: #bfdbfe;
+      --badge-border: #8898af;
+      --upstream: #38bdf8;
+      --downstream: #34d399;
+      --flow: #fbbf24;
+      --error-bg: #2a1215;
+      --error-border: #f87171;
+      --error-text: #fecaca;
+      --warn-bg: #291f0d;
+      --warn-border: #fbbf24;
+      --warn-text: #fde68a;
+      --focus-ring: #93c5fd;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  header.topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .title-block h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+  .title-block p { margin: 4px 0 0; color: var(--muted); font-size: 13px; max-width: 72ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tablist { display: inline-flex; gap: 6px; }
+  input[type="search"], select, button {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-alt);
+    border: 1px solid var(--node-stroke);
+    border-radius: 6px;
+    padding: 6px 12px;
+  }
+  button { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  button:hover { border-color: var(--accent); }
+  button.active, button[aria-selected="true"], button[aria-pressed="true"].toggle-btn {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+  @media (prefers-color-scheme: dark) {
+    button.active, button[aria-selected="true"], button[aria-pressed="true"].toggle-btn {
+      color: #0b1120;
+      font-weight: 600;
+    }
+  }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2.5px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .diagnostics-banner {
+    margin: 12px 24px 0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    font-size: 13px;
+  }
+  .diagnostics-banner .banner-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .diagnostics-banner ul { margin: 4px 0 0; padding-left: 20px; }
+  .error-panel {
+    margin: 24px;
+    padding: 20px 24px;
+    border-radius: 10px;
+    border: 2px solid var(--error-border);
+    background: var(--error-bg);
+    color: var(--error-text);
+    box-shadow: var(--shadow);
+  }
+  .error-panel h2 { margin: 0 0 8px; font-size: 18px; }
+  .error-panel p { margin: 0 0 12px; }
+  .error-panel ul { margin: 8px 0 0; padding-left: 20px; }
+  .error-panel li { margin-bottom: 6px; }
+  .error-panel pre {
+    margin: 12px 0 0;
+    padding: 12px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: auto;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 16px;
+    padding: 16px 24px;
+    min-height: calc(100vh - 82px);
+  }
+  @media (max-width: 1024px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .canvas-card, .side-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel-alt);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .svg-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: 16px;
+    min-height: 480px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  svg#topology { display: block; max-width: none; }
+  .layer-band { fill: var(--panel-alt); stroke: var(--node-stroke); stroke-dasharray: 4 4; rx: 8; }
+  .layer-title { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: 0.04em; }
+  .edge-path { fill: none; stroke: var(--edge-stroke); stroke-width: 2; transition: opacity 0.2s, stroke 0.2s, stroke-width 0.2s; }
+  .edge-path.upstream { stroke: var(--upstream); stroke-width: 2.6; }
+  .edge-path.downstream { stroke: var(--downstream); stroke-width: 2.6; }
+  .edge-path.flow-active { stroke: var(--flow); stroke-width: 3.2; stroke-dasharray: 7 4; animation: march 0.8s linear infinite; }
+  .edge-path.dim { opacity: 0.2; }
+  .edge-label-group { pointer-events: none; transition: opacity 0.2s; }
+  .edge-label-group.dim { opacity: 0.18; }
+  .edge-label-group.hidden-label { display: none; }
+  .edge-label-pill {
+    fill: var(--edge-label-bg);
+    stroke: var(--edge-label-border);
+    stroke-width: 1.5;
+    rx: 4;
+  }
+  .edge-label-group.upstream .edge-label-pill { stroke: var(--upstream); stroke-width: 1.8; }
+  .edge-label-group.downstream .edge-label-pill { stroke: var(--downstream); stroke-width: 1.8; }
+  .edge-label-group.flow-active .edge-label-pill { stroke: var(--flow); stroke-width: 2; }
+  .edge-label-text {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--edge-label-text);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .edge-label-group.upstream .edge-label-text { fill: var(--upstream); }
+  .edge-label-group.downstream .edge-label-text { fill: var(--downstream); }
+  .edge-label-group.flow-active .edge-label-text { fill: var(--flow); }
+  @keyframes march { to { stroke-dashoffset: -11; } }
+  @media (prefers-reduced-motion: reduce) {
+    .edge-path.flow-active { animation: none; }
+    .edge-path, .edge-label-group, .node-group, .node-box, button { transition: none; }
+  }
+  .node-group { cursor: pointer; transition: opacity 0.2s; outline: none; }
+  .node-group.dim { opacity: 0.25; }
+  .node-box { fill: var(--panel); stroke: var(--node-stroke); stroke-width: 1.8; rx: 8; transition: stroke 0.15s, stroke-width 0.15s; }
+  .node-group:hover .node-box { stroke: var(--accent); stroke-width: 2.2; }
+  .node-group:focus-visible .node-box {
+    stroke: var(--focus-ring);
+    stroke-width: 3;
+    filter: drop-shadow(0 0 0 2px var(--focus-ring));
+  }
+  .node-group:focus-visible .node-focus-ring { opacity: 1; }
+  .node-focus-ring {
+    fill: none;
+    stroke: var(--focus-ring);
+    stroke-width: 2.5;
+    stroke-dasharray: 4 2;
+    rx: 10;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .node-group.selected .node-box { stroke: var(--accent); stroke-width: 2.6; fill: var(--accent-soft); }
+  .node-group.upstream .node-box { stroke: var(--upstream); stroke-width: 2.2; }
+  .node-group.downstream .node-box { stroke: var(--downstream); stroke-width: 2.2; }
+  .node-group.flow-endpoint .node-box { stroke: var(--flow); stroke-width: 2.8; }
+  .node-name { font-size: 13px; font-weight: 650; fill: var(--text); }
+  .node-sub { font-size: 11px; fill: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .flow-bar {
+    border-top: 1px solid var(--border);
+    padding: 14px 16px;
+    background: var(--panel-alt);
+  }
+  .flow-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .step-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .step-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+  .side-body { padding: 16px; overflow-y: auto; flex: 1; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--badge-bg);
+    color: var(--badge-text);
+    border: 1px solid var(--badge-border);
+  }
+  .kv { margin: 12px 0; }
+  .kv-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 3px; }
+  .kv-val { font-size: 13px; word-break: break-word; }
+  code.path {
+    display: inline-block;
+    padding: 2px 6px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  ul.rel-list { list-style: none; padding: 0; margin: 6px 0 0; }
+  ul.rel-list li { margin-bottom: 6px; }
+  .rel-btn {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid var(--node-stroke);
+    border-radius: 6px;
+    font-size: 12.5px;
+    background: var(--panel-alt);
+    color: var(--text);
+    display: block;
+  }
+  .rel-btn:hover { border-color: var(--accent); }
+  .rel-btn .rel-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .matrix-view { display: none; padding: 16px 24px; }
+  .matrix-view.active { display: block; }
+  .workspace.hidden, .hidden { display: none !important; }
+  table.mod-table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  table.mod-table th, table.mod-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.mod-table th { background: var(--panel-alt); font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="title-block">
+    <h1 id="project-title">Project Atlas</h1>
+    <p id="project-summary"></p>
+  </div>
+  <div class="controls">
+    <input type="search" id="search-input" placeholder="Search modules, roles, or paths..." aria-label="Search modules">
+    <div class="tablist" id="view-tablist" role="tablist" aria-label="View switcher">
+      <button type="button" id="tab-graph" role="tab" tabindex="0" aria-selected="true" aria-controls="graph-workspace" class="active">Topology &amp; Flows</button>
+      <button type="button" id="tab-table" role="tab" tabindex="-1" aria-selected="false" aria-controls="table-workspace">Module Inventory</button>
+    </div>
+    <button type="button" id="btn-toggle-labels" class="toggle-btn" aria-pressed="true">Edge Labels: On</button>
+    <button type="button" id="btn-reset">Reset</button>
+  </div>
+</header>
+
+<div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="diagnostics-slot"></div>
+
+<main class="workspace" id="graph-workspace" role="tabpanel" aria-labelledby="tab-graph" tabindex="0">
+  <section class="canvas-card" id="canvas-section" aria-label="Project topology and data flow canvas">
+    <div class="card-header">
+      <div class="legend" id="legend-bar">
+        <span><i class="dot" aria-hidden="true" style="background:var(--accent)"></i><span id="legend-selected">Selected module</span></span>
+        <span><i class="dot" aria-hidden="true" style="background:var(--upstream)"></i><span id="legend-upstream">Upstream caller</span></span>
+        <span><i class="dot" aria-hidden="true" style="background:var(--downstream)"></i><span id="legend-downstream">Downstream dependency</span></span>
+        <span><i class="dot" aria-hidden="true" style="background:var(--flow)"></i><span id="legend-flow">Active flow step</span></span>
+      </div>
+      <span id="snapshot-label" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div class="svg-wrap" id="svg-region" role="region" aria-label="Interactive module architecture topology">
+      <svg id="topology" role="group" aria-roledescription="interactive architecture diagram" aria-labelledby="topology-title" aria-describedby="topology-desc"></svg>
+    </div>
+    <div class="flow-bar">
+      <div class="flow-controls">
+        <label for="flow-select" id="flow-select-label" style="font-weight:600;font-size:13px;">Data Flow Trace:</label>
+        <select id="flow-select"></select>
+        <button type="button" id="step-prev">Previous</button>
+        <button type="button" id="step-next">Next</button>
+        <span id="flow-trigger" style="font-size:12px;color:var(--muted);margin-left:6px;"></span>
+      </div>
+      <div class="step-pills" id="step-pills" role="group" aria-label="Flow steps"></div>
+    </div>
+  </section>
+
+  <aside class="side-card" id="inspector-section" aria-label="Details inspector">
+    <div class="card-header">
+      <strong id="inspector-heading">Inspector</strong>
+      <span class="badge" id="inspector-badge">Overview</span>
+    </div>
+    <div class="side-body" id="inspector-body"></div>
+  </aside>
+</main>
+
+<section class="matrix-view" id="table-workspace" role="tabpanel" aria-labelledby="tab-table" aria-label="Module inventory table" tabindex="0">
+  <table class="mod-table">
+    <thead>
+      <tr>
+        <th id="th-layer">Layer</th>
+        <th id="th-module">Module</th>
+        <th id="th-role">Responsibility</th>
+        <th id="th-path">Source Path</th>
+        <th id="th-interfaces">Key Interfaces</th>
+      </tr>
+    </thead>
+    <tbody id="mod-table-body"></tbody>
+  </table>
+</section>
+
+<!--
+  FF-VISUALIZE DATA PAYLOAD:
+  Replace the JSON inside <script id="atlas-data" type="application/json"> with your project's
+  architecture data, remove "is_template_example" (or omit it), and escape any "<" in string
+  values as "\u003c" so embedded JSON can never break out of </script>.
+-->
+<script id="atlas-data" type="application/json">
+{
+  "title": "Sample Project Architecture Atlas",
+  "summary": "Top-down view of the entry, application service, core domain, and infrastructure layers along with the real-time search data flow.",
+  "snapshot": "main @ 2026-11-29",
+  "meta": {
+    "lang": "en",
+    "is_template_example": true
+  },
+  "layers": [
+    { "id": "entry", "name": "Entry / UI Layer" },
+    { "id": "service", "name": "Application Service Layer" },
+    { "id": "domain", "name": "Core Domain Layer" },
+    { "id": "infra", "name": "Storage & Infrastructure Layer" }
+  ],
+  "nodes": [
+    {
+      "id": "ui-search",
+      "name": "SearchPanel",
+      "layer": "entry",
+      "role": "Captures user query input, maintains debounce state, and renders highlighted search results.",
+      "path": "src/features/search/SearchPanel.tsx",
+      "interfaces": "onQueryChange(q), renderResults(items)",
+      "state": "queryInput, activeIndex"
+    },
+    {
+      "id": "svc-query",
+      "name": "QueryCoordinator",
+      "layer": "service",
+      "role": "Coordinates query normalization, cancels stale requests, and assembles result view models.",
+      "path": "src/features/search/queryCoordinator.ts",
+      "interfaces": "executeSearch(rawQuery, signal) -> SearchResultVM[]",
+      "state": "activeAbortController"
+    },
+    {
+      "id": "dom-index",
+      "name": "InvertedIndex",
+      "layer": "domain",
+      "role": "Tokenizes queries, computes BM25 relevance scores, and extracts matching snippet spans.",
+      "path": "src/domain/index/invertedIndex.ts",
+      "interfaces": "rank(tokens) -> ScoredDoc[]",
+      "state": "termPostings (read-only snapshot)"
+    },
+    {
+      "id": "inf-store",
+      "name": "DocumentStore",
+      "layer": "infra",
+      "role": "Batch-loads persisted document bodies and metadata by matched document IDs.",
+      "path": "src/infra/storage/documentStore.ts",
+      "interfaces": "getMany(ids) -> RawDocument[]",
+      "state": "SQLite / IndexedDB handle"
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "ui-search", "to": "svc-query", "label": "Submit debounced query" },
+    { "id": "e2", "from": "svc-query", "to": "dom-index", "label": "Rank matching tokens" },
+    { "id": "e3", "from": "svc-query", "to": "inf-store", "label": "Batch-fetch doc bodies" }
+  ],
+  "flows": [
+    {
+      "id": "f-search",
+      "name": "Full-text Live Search Flow",
+      "trigger": "User types keywords and pauses 150ms",
+      "steps": [
+        {
+          "edge": "e1",
+          "input": "Raw query string and fresh AbortSignal",
+          "process": "Cancel prior in-flight request and normalize whitespace and filter prefixes",
+          "output": "NormalizedQuery request object",
+          "ref": "src/features/search/SearchPanel.tsx#handleInput"
+        },
+        {
+          "edge": "e2",
+          "input": "Tokenized NormalizedQuery array",
+          "process": "Scan inverted postings, compute BM25 scores, and select Top-20 document IDs",
+          "output": "Score-sorted ScoredDoc list",
+          "ref": "src/domain/index/invertedIndex.ts#rank"
+        },
+        {
+          "edge": "e3",
+          "input": "Top-20 matched document IDs",
+          "process": "Batch-read titles and summaries, merge highlight ranges, and return UI view models",
+          "output": "SearchResultVM[] render list",
+          "ref": "src/infra/storage/documentStore.ts#getMany"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<script id="atlas-runtime">
+(() => {
+  const SCHEMA_RULES = {
+    recommendedNodesMin: 4,
+    recommendedNodesMax: 24,
+    edgeLabelMaxLength: 24,
+    nodeNameDisplayMax: 24,
+    nodePathDisplayMax: 30,
+    allowedLangs: new Set(["en", "zh-CN"])
+  };
+
+  const I18N = {
+    en: {
+      pageSuffix: "Architecture Atlas",
+      searchPlaceholder: "Search modules, roles, or paths...",
+      searchAria: "Search modules",
+      tablistAria: "View switcher",
+      tabGraph: "Topology & Flows",
+      tabTable: "Module Inventory",
+      labelsOn: "Edge Labels: On",
+      labelsOff: "Edge Labels: Off",
+      resetBtn: "Reset",
+      canvasAria: "Project topology and data flow canvas",
+      legendSelected: "Selected module",
+      legendUpstream: "Upstream caller",
+      legendDownstream: "Downstream dependency",
+      legendFlow: "Active flow step",
+      snapshotPrefix: "Snapshot: ",
+      svgRegionAria: "Interactive module architecture topology",
+      svgRoleDesc: "interactive architecture diagram",
+      svgTitleSuffix: " module architecture topology",
+      svgDesc: (l, n, e) => `Contains ${l} layers, ${n} modules, and ${e} dependency edges. Press Tab to focus a module and Enter to inspect details.`,
+      flowTraceLabel: "Data Flow Trace:",
+      stepPrev: "Previous",
+      stepNext: "Next",
+      stepPillsAria: "Flow steps",
+      inspectorAria: "Details inspector",
+      inspectorDefaultHeading: "Inspector",
+      inspectorDefaultBadge: "Overview",
+      tableAria: "Module inventory table",
+      thLayer: "Layer",
+      thModule: "Module",
+      thRole: "Responsibility",
+      thPath: "Source Path",
+      thInterfaces: "Key Interfaces",
+      overviewHeading: "System Topology Overview",
+      overviewBadge: n => `${n} modules`,
+      overviewHint: "Click any module on the canvas (or press Tab / Enter) to inspect its responsibility, source path, and dependencies. Use Data Flow Trace below or Left/Right arrow keys to step through flows.",
+      allModulesLabel: "All Modules",
+      kvRole: "Responsibility",
+      kvPath: "Source Path",
+      kvInterfaces: "Key Public Interfaces",
+      kvState: "Owned State / Resources",
+      kvUpstream: "Upstream Callers",
+      kvDownstream: "Downstream Dependencies",
+      noneText: "None",
+      flowBadge: "Data Flow",
+      flowHeading: (name, i, total) => `${name} · Step ${i}/${total}`,
+      kvDirection: "Direction",
+      kvInput: "Input",
+      kvProcess: "Transform / Process",
+      kvOutput: "Output / Side Effects",
+      kvRef: "Source Reference",
+      noFlowsOption: "No declared data flows",
+      triggerPrefix: "Trigger: ",
+      announceStep: (name, i, label) => `Flow ${name}, step ${i}: ${label}`,
+      announceNode: (name, up, down) => `Selected module ${name}: ${up} upstream, ${down} downstream.`,
+      announceSearch: (q, hits) => `Search "${q}" matched ${hits} modules.`,
+      announceLabelsOn: "Edge labels shown.",
+      announceLabelsOff: "Edge labels hidden.",
+      announceReset: "Highlights reset.",
+      errorIntro: "Architecture atlas data failed validation. Rendering was halted to avoid a blank screen. Fix the JSON inside <script id=\"atlas-data\">:",
+      missingTagTitle: "Missing Atlas Data Tag",
+      missingTagDetail: "Could not find <script id=\"atlas-data\" type=\"application/json\"> in the document.",
+      malformedJsonTitle: "Malformed JSON Payload",
+      validationFailTitle: n => `Atlas Data Validation Failed (${n} errors)`,
+      warningsTitle: n => `Data Quality Notice (${n} non-fatal warnings)`,
+      hideWarnings: "Dismiss",
+      edgeGroupAria: (from, to, label) => `Edge from ${from} to ${to}: ${label}`
+    },
+    "zh-CN": {
+      pageSuffix: "架构地图",
+      searchPlaceholder: "搜索模块、职责或路径…",
+      searchAria: "搜索模块",
+      tablistAria: "视图切换",
+      tabGraph: "拓扑与数据流",
+      tabTable: "模块源码清单",
+      labelsOn: "连线标签：开",
+      labelsOff: "连线标签：关",
+      resetBtn: "重置高亮",
+      canvasAria: "项目拓扑与数据流画布",
+      legendSelected: "当前选中模块",
+      legendUpstream: "上游调用方",
+      legendDownstream: "下游依赖项",
+      legendFlow: "当前数据流跳步",
+      snapshotPrefix: "快照：",
+      svgRegionAria: "交互式模块架构拓扑图区域",
+      svgRoleDesc: "交互式架构拓扑图",
+      svgTitleSuffix: " 模块架构拓扑图",
+      svgDesc: (l, n, e) => `包含 ${l} 个层级、${n} 个模块与 ${e} 条依赖边。可使用 Tab 键聚焦模块节点并按 Enter 键查看详情。`,
+      flowTraceLabel: "数据流追踪：",
+      stepPrev: "上一步",
+      stepNext: "下一步",
+      stepPillsAria: "数据流步骤",
+      inspectorAria: "详情检查面板",
+      inspectorDefaultHeading: "详情面板",
+      inspectorDefaultBadge: "概览",
+      tableAria: "模块清单视图",
+      thLayer: "层级",
+      thModule: "模块名称",
+      thRole: "核心职责",
+      thPath: "源码位置",
+      thInterfaces: "关键输入 / 输出接口",
+      overviewHeading: "系统拓扑总览",
+      overviewBadge: n => `${n} 模块`,
+      overviewHint: "点击画布中的任意模块（或按 Tab / Enter）查看职责、源码路径与上下游依赖；使用底部「数据流追踪」或左右方向键逐步追踪业务流转。",
+      allModulesLabel: "全部模块速览",
+      kvRole: "核心职责",
+      kvPath: "源码位置",
+      kvInterfaces: "关键公开接口",
+      kvState: "维护状态 / 资源",
+      kvUpstream: "上游调用方",
+      kvDownstream: "下游依赖项",
+      noneText: "无",
+      flowBadge: "数据流",
+      flowHeading: (name, i, total) => `${name} · 第 ${i}/${total} 步`,
+      kvDirection: "流转方向",
+      kvInput: "输入数据 (Input)",
+      kvProcess: "核心处理 (Transform)",
+      kvOutput: "输出 / 状态变更 (Output)",
+      kvRef: "源码定位",
+      noFlowsOption: "暂无已声明数据流",
+      triggerPrefix: "触发条件：",
+      announceStep: (name, i, label) => `数据流 ${name} 第 ${i} 步：${label}`,
+      announceNode: (name, up, down) => `已选中模块 ${name}，上游 ${up} 个，下游 ${down} 个。`,
+      announceSearch: (q, hits) => `搜索 "${q}" 匹配到 ${hits} 个模块。`,
+      announceLabelsOn: "已显示连线标签。",
+      announceLabelsOff: "已隐藏连线标签。",
+      announceReset: "已重置高亮状态。",
+      errorIntro: "架构地图数据未通过校验，页面已中止渲染以避免静默白屏。请修复 <script id=\"atlas-data\"> 中的 JSON：",
+      missingTagTitle: "缺少架构数据标签",
+      missingTagDetail: "未在页面中找到 <script id=\"atlas-data\" type=\"application/json\"> 标签。",
+      malformedJsonTitle: "JSON 解析失败（Malformed JSON）",
+      validationFailTitle: n => `架构数据校验失败（共 ${n} 项错误）`,
+      warningsTitle: n => `数据质量提示（${n} 项非致命警告）`,
+      hideWarnings: "隐藏提示",
+      edgeGroupAria: (from, to, label) => `从 ${from} 到 ${to} 的连线：${label}`
+    }
+  };
+
+  let activeLang = "en";
+  const t = () => I18N[activeLang] || I18N.en;
+
+  const el = (tag, attrs = {}, text = "") => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "className") node.className = v;
+      else node.setAttribute(k, v);
+    }
+    if (text) node.textContent = text;
+    return node;
+  };
+  const svgEl = (tag, attrs = {}, text = "") => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  const diagnosticsSlot = document.getElementById("diagnostics-slot");
+  const graphWs = document.getElementById("graph-workspace");
+  const tableWs = document.getElementById("table-workspace");
+  const liveRegion = document.getElementById("live-region");
+
+  function announce(msg) {
+    if (liveRegion) liveRegion.textContent = msg;
+  }
+
+  function applyStaticLocale() {
+    const copy = t();
+    document.documentElement.lang = activeLang;
+    const searchInput = document.getElementById("search-input");
+    searchInput.placeholder = copy.searchPlaceholder;
+    searchInput.setAttribute("aria-label", copy.searchAria);
+    document.getElementById("view-tablist").setAttribute("aria-label", copy.tablistAria);
+    document.getElementById("tab-graph").textContent = copy.tabGraph;
+    document.getElementById("tab-table").textContent = copy.tabTable;
+    document.getElementById("btn-toggle-labels").textContent = showEdgeLabels ? copy.labelsOn : copy.labelsOff;
+    document.getElementById("btn-reset").textContent = copy.resetBtn;
+    document.getElementById("canvas-section").setAttribute("aria-label", copy.canvasAria);
+    document.getElementById("legend-selected").textContent = copy.legendSelected;
+    document.getElementById("legend-upstream").textContent = copy.legendUpstream;
+    document.getElementById("legend-downstream").textContent = copy.legendDownstream;
+    document.getElementById("legend-flow").textContent = copy.legendFlow;
+    document.getElementById("svg-region").setAttribute("aria-label", copy.svgRegionAria);
+    document.getElementById("topology").setAttribute("aria-roledescription", copy.svgRoleDesc);
+    document.getElementById("flow-select-label").textContent = copy.flowTraceLabel;
+    document.getElementById("step-prev").textContent = copy.stepPrev;
+    document.getElementById("step-next").textContent = copy.stepNext;
+    document.getElementById("step-pills").setAttribute("aria-label", copy.stepPillsAria);
+    document.getElementById("inspector-section").setAttribute("aria-label", copy.inspectorAria);
+    document.getElementById("inspector-heading").textContent = copy.inspectorDefaultHeading;
+    document.getElementById("inspector-badge").textContent = copy.inspectorDefaultBadge;
+    tableWs.setAttribute("aria-label", copy.tableAria);
+    document.getElementById("th-layer").textContent = copy.thLayer;
+    document.getElementById("th-module").textContent = copy.thModule;
+    document.getElementById("th-role").textContent = copy.thRole;
+    document.getElementById("th-path").textContent = copy.thPath;
+    document.getElementById("th-interfaces").textContent = copy.thInterfaces;
+  }
+
+  function renderFatalError(title, issues, snippet = "") {
+    graphWs.classList.add("hidden");
+    tableWs.classList.add("hidden");
+    const panel = el("section", { className: "error-panel", role: "alert", "aria-live": "assertive" });
+    panel.appendChild(el("h2", {}, title));
+    panel.appendChild(el("p", {}, t().errorIntro));
+    const ul = el("ul");
+    issues.forEach(msg => ul.appendChild(el("li", {}, msg)));
+    panel.appendChild(ul);
+    if (snippet) panel.appendChild(el("pre", {}, snippet));
+    diagnosticsSlot.replaceChildren(panel);
+  }
+
+  function renderWarnings(warnings) {
+    if (!warnings.length) return;
+    const banner = el("section", { className: "diagnostics-banner", role: "status" });
+    const head = el("div", { className: "banner-head" });
+    head.appendChild(el("strong", {}, t().warningsTitle(warnings.length)));
+    const closeBtn = el("button", { type: "button" }, t().hideWarnings);
+    closeBtn.addEventListener("click", () => banner.remove());
+    head.appendChild(closeBtn);
+    banner.appendChild(head);
+    const ul = el("ul");
+    warnings.forEach(w => ul.appendChild(el("li", {}, w)));
+    banner.appendChild(ul);
+    diagnosticsSlot.replaceChildren(banner);
+  }
+
+  const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
+  const ABS_PATH_RE = /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/;
+  const isNonEmptyStr = v => typeof v === "string" && v.trim().length > 0;
+  const isPlainObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+
+  function validateAtlas(data) {
+    const errors = [];
+    const warnings = [];
+
+    if (!isPlainObj(data)) {
+      return { errors: ["$: root payload must be a JSON object."], warnings };
+    }
+
+    const topAllowed = new Set(["title", "summary", "snapshot", "meta", "layers", "nodes", "edges", "flows"]);
+    Object.keys(data).forEach(k => {
+      if (!topAllowed.has(k)) errors.push(`$.${k}: unexpected top-level field.`);
+    });
+
+    ["title", "summary", "snapshot"].forEach(field => {
+      if (!isNonEmptyStr(data[field])) errors.push(`$.${field}: missing or empty required string field.`);
+    });
+
+    if (data.meta !== undefined) {
+      if (!isPlainObj(data.meta)) {
+        errors.push("$.meta: expected object.");
+      } else {
+        const metaAllowed = new Set(["lang", "is_template_example"]);
+        Object.keys(data.meta).forEach(k => {
+          if (!metaAllowed.has(k)) errors.push(`$.meta.${k}: unexpected field.`);
+        });
+        if (data.meta.lang !== undefined) {
+          if (typeof data.meta.lang !== "string" || !SCHEMA_RULES.allowedLangs.has(data.meta.lang)) {
+            errors.push(`$.meta.lang: must be one of ${[...SCHEMA_RULES.allowedLangs].join(", ")}.`);
+          }
+        }
+        if (data.meta.is_template_example !== undefined && typeof data.meta.is_template_example !== "boolean") {
+          errors.push("$.meta.is_template_example: expected boolean.");
+        }
+        if (data.meta.is_template_example === true) {
+          warnings.push("$.meta.is_template_example: built-in template example payload detected; replace with target project data before delivery.");
+        }
+      }
+    }
+
+    ["layers", "nodes", "edges", "flows"].forEach(field => {
+      if (!Array.isArray(data[field])) errors.push(`$.${field}: expected array.`);
+    });
+
+    if (errors.length) return { errors, warnings };
+
+    if (data.layers.length === 0) errors.push("$.layers: must contain at least 1 layer.");
+    if (data.nodes.length === 0) errors.push("$.nodes: must contain at least 1 node.");
+    if (data.edges.length === 0) errors.push("$.edges: must contain at least 1 edge.");
+    if (data.flows.length === 0) errors.push("$.flows: must contain at least 1 flow.");
+    if (data.nodes.length > SCHEMA_RULES.recommendedNodesMax) {
+      warnings.push(`$.nodes: contains ${data.nodes.length} nodes (recommended ${SCHEMA_RULES.recommendedNodesMin}-${SCHEMA_RULES.recommendedNodesMax} per diagram for legibility).`);
+    }
+
+    const layerIds = new Set();
+    const layerAllowed = new Set(["id", "name"]);
+    data.layers.forEach((l, i) => {
+      const p = `$.layers[${i}]`;
+      if (!isPlainObj(l)) { errors.push(`${p}: expected object.`); return; }
+      Object.keys(l).forEach(k => { if (!layerAllowed.has(k)) errors.push(`${p}.${k}: unexpected field.`); });
+      if (!isNonEmptyStr(l.id) || !ID_RE.test(l.id)) errors.push(`${p}.id: invalid identifier.`);
+      else if (layerIds.has(l.id)) errors.push(`${p}.id: duplicate layer id "${l.id}".`);
+      else layerIds.add(l.id);
+      if (!isNonEmptyStr(l.name)) errors.push(`${p}.name: must be a non-empty string.`);
+    });
+
+    const nodeIds = new Set();
+    const usedLayers = new Set();
+    const nodeAllowed = new Set(["id", "name", "layer", "role", "path", "interfaces", "state"]);
+    data.nodes.forEach((n, i) => {
+      const p = `$.nodes[${i}]`;
+      if (!isPlainObj(n)) { errors.push(`${p}: expected object.`); return; }
+      Object.keys(n).forEach(k => { if (!nodeAllowed.has(k)) errors.push(`${p}.${k}: unexpected field.`); });
+      if (!isNonEmptyStr(n.id) || !ID_RE.test(n.id)) errors.push(`${p}.id: invalid identifier.`);
+      else if (nodeIds.has(n.id)) errors.push(`${p}.id: duplicate node id "${n.id}".`);
+      else nodeIds.add(n.id);
+      ["name", "role", "path"].forEach(f => {
+        if (!isNonEmptyStr(n[f])) errors.push(`${p}.${f}: must be a non-empty string.`);
+      });
+      if (isNonEmptyStr(n.path) && ABS_PATH_RE.test(n.path.trim())) {
+        errors.push(`${p}.path: must be a repository-relative path, got absolute path "${n.path}".`);
+      }
+      if (!isNonEmptyStr(n.layer)) errors.push(`${p}.layer: must be a non-empty string.`);
+      else if (!layerIds.has(n.layer)) errors.push(`${p}.layer: references undeclared layer id "${n.layer}".`);
+      else usedLayers.add(n.layer);
+      ["interfaces", "state"].forEach(f => {
+        if (n[f] !== undefined && typeof n[f] !== "string") errors.push(`${p}.${f}: expected string.`);
+      });
+    });
+
+    layerIds.forEach(lid => {
+      if (!usedLayers.has(lid)) warnings.push(`$.layers: layer "${lid}" has no nodes assigned (empty layer).`);
+    });
+
+    const edgeIds = new Set();
+    const connectedNodes = new Set();
+    const edgeAllowed = new Set(["id", "from", "to", "label"]);
+    data.edges.forEach((e, i) => {
+      const p = `$.edges[${i}]`;
+      if (!isPlainObj(e)) { errors.push(`${p}: expected object.`); return; }
+      Object.keys(e).forEach(k => { if (!edgeAllowed.has(k)) errors.push(`${p}.${k}: unexpected field.`); });
+      if (!isNonEmptyStr(e.id) || !ID_RE.test(e.id)) errors.push(`${p}.id: invalid identifier.`);
+      else if (edgeIds.has(e.id)) errors.push(`${p}.id: duplicate edge id "${e.id}".`);
+      else edgeIds.add(e.id);
+      if (!isNonEmptyStr(e.from) || !nodeIds.has(e.from)) errors.push(`${p}.from: references undeclared node id "${e.from}".`);
+      else connectedNodes.add(e.from);
+      if (!isNonEmptyStr(e.to) || !nodeIds.has(e.to)) errors.push(`${p}.to: references undeclared node id "${e.to}".`);
+      else connectedNodes.add(e.to);
+      if (isNonEmptyStr(e.from) && e.from === e.to) warnings.push(`${p}: self-loop edge on node "${e.from}".`);
+      if (!isNonEmptyStr(e.label)) errors.push(`${p}.label: must be a non-empty string.`);
+      else if (e.label.length > SCHEMA_RULES.edgeLabelMaxLength) {
+        warnings.push(`${p}.label: length ${e.label.length} exceeds recommended ${SCHEMA_RULES.edgeLabelMaxLength} chars for inline SVG pill.`);
+      }
+    });
+
+    if (data.edges.length > 0) {
+      nodeIds.forEach(nid => {
+        if (!connectedNodes.has(nid)) warnings.push(`$.nodes: node "${nid}" has no connected edges (orphan node).`);
+      });
+    }
+
+    const flowIds = new Set();
+    const flowAllowed = new Set(["id", "name", "trigger", "steps"]);
+    const stepAllowed = new Set(["edge", "input", "process", "output", "ref"]);
+    data.flows.forEach((f, i) => {
+      const p = `$.flows[${i}]`;
+      if (!isPlainObj(f)) { errors.push(`${p}: expected object.`); return; }
+      Object.keys(f).forEach(k => { if (!flowAllowed.has(k)) errors.push(`${p}.${k}: unexpected field.`); });
+      if (!isNonEmptyStr(f.id) || !ID_RE.test(f.id)) errors.push(`${p}.id: invalid identifier.`);
+      else if (flowIds.has(f.id)) errors.push(`${p}.id: duplicate flow id "${f.id}".`);
+      else flowIds.add(f.id);
+      if (!isNonEmptyStr(f.name)) errors.push(`${p}.name: must be a non-empty string.`);
+      if (f.trigger !== undefined && typeof f.trigger !== "string") errors.push(`${p}.trigger: expected string.`);
+      if (!Array.isArray(f.steps) || f.steps.length === 0) {
+        errors.push(`${p}.steps: must be a non-empty array.`);
+        return;
+      }
+      f.steps.forEach((st, j) => {
+        const sp = `${p}.steps[${j}]`;
+        if (!isPlainObj(st)) { errors.push(`${sp}: expected object.`); return; }
+        Object.keys(st).forEach(k => { if (!stepAllowed.has(k)) errors.push(`${sp}.${k}: unexpected field.`); });
+        if (!isNonEmptyStr(st.edge) || !edgeIds.has(st.edge)) errors.push(`${sp}.edge: references undeclared edge id "${st.edge}".`);
+        ["input", "process", "output"].forEach(sf => {
+          if (!isNonEmptyStr(st[sf])) errors.push(`${sp}.${sf}: must be a non-empty string.`);
+        });
+        if (st.ref !== undefined && typeof st.ref !== "string") errors.push(`${sp}.ref: expected string.`);
+      });
+    });
+
+    return { errors, warnings };
+  }
+
+  let showEdgeLabels = true;
+
+  const dataScript = document.getElementById("atlas-data");
+  if (!dataScript) {
+    applyStaticLocale();
+    renderFatalError(t().missingTagTitle, [t().missingTagDetail]);
+    return;
+  }
+
+  let data;
+  const raw = dataScript.textContent || "";
+  try {
+    data = JSON.parse(raw);
+  } catch (err) {
+    applyStaticLocale();
+    const posMatch = /position\s+(\d+)/i.exec(err.message || "");
+    let snippet = "";
+    if (posMatch) {
+      const pos = Number(posMatch[1]);
+      const start = Math.max(0, pos - 80);
+      const end = Math.min(raw.length, pos + 80);
+      snippet = raw.slice(start, pos) + " <<< [ERROR HERE] >>> " + raw.slice(pos, end);
+    }
+    renderFatalError(t().malformedJsonTitle, [err.message || String(err)], snippet);
+    return;
+  }
+
+  if (isPlainObj(data) && isPlainObj(data.meta) && typeof data.meta.lang === "string" && SCHEMA_RULES.allowedLangs.has(data.meta.lang)) {
+    activeLang = data.meta.lang;
+  }
+  applyStaticLocale();
+
+  const validation = validateAtlas(data);
+  if (validation.errors.length > 0) {
+    renderFatalError(t().validationFailTitle(validation.errors.length), validation.errors);
+    return;
+  }
+  renderWarnings(validation.warnings);
+
+  document.title = `${data.title} · ${t().pageSuffix}`;
+  document.getElementById("project-title").textContent = data.title;
+  document.getElementById("project-summary").textContent = data.summary;
+  document.getElementById("snapshot-label").textContent = `${t().snapshotPrefix}${data.snapshot}`;
+
+  const layerMap = new Map(data.layers.map((l, idx) => [l.id, { ...l, order: idx }]));
+  const layers = [...layerMap.values()].sort((a, b) => a.order - b.order);
+  const nodeMap = new Map(data.nodes.map(n => [n.id, n]));
+  const edgeMap = new Map(data.edges.map(e => [e.id, e]));
+
+  let selectedNodeId = null;
+  let activeFlowId = data.flows.length ? data.flows[0].id : null;
+  let activeStepIndex = -1;
+  let searchTerm = "";
+  let activeTabMode = "graph";
+
+  const NODE_W = 224;
+  const NODE_H = 68;
+  const COL_GAP = 64;
+  const ROW_GAP = 132;
+  const PAD_X = 40;
+  const PAD_Y = 32;
+
+  const positions = new Map();
+  const svg = document.getElementById("topology");
+
+  function estimateLabelWidth(text) {
+    let units = 0;
+    for (const ch of text) {
+      units += ch.charCodeAt(0) > 255 ? 11.5 : 6.6;
+    }
+    return Math.max(44, Math.ceil(units) + 14);
+  }
+
+  function overlapArea(ax, ay, aw, ah, bx, by, bw, bh) {
+    const ox = Math.max(0, Math.min(ax + aw / 2, bx + bw / 2) - Math.max(ax - aw / 2, bx - bw / 2));
+    const oy = Math.max(0, Math.min(ay + ah / 2, by + bh / 2) - Math.max(ay - ah / 2, by - bh / 2));
+    return ox * oy;
+  }
+
+  function placeLabelBox(cx, cy, w, h, nodeObstacles, labelBoxes, bounds) {
+    const padX = 6;
+    const padY = 4;
+    const clamp = (x, y) => ({
+      x: Math.max(w / 2 + 12, Math.min(bounds.width - w / 2 - 12, x)),
+      y: Math.max(h / 2 + 10, Math.min(bounds.height - h / 2 - 10, y))
+    });
+    const collidesAny = (x, y, list) => list.some(b =>
+      Math.abs(x - b.x) < (w + b.w) / 2 + padX && Math.abs(y - b.y) < (h + b.h) / 2 + padY
+    );
+    const offsets = [
+      [0, 0], [0, -24], [0, 24], [40, -18], [-40, -18], [40, 18], [-40, 18],
+      [0, -46], [0, 46], [72, 0], [-72, 0], [72, -24], [-72, -24], [72, 24], [-72, 24],
+      [108, 0], [-108, 0], [0, -68], [0, 68], [108, -28], [-108, -28], [108, 28], [-108, 28]
+    ];
+
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const [dx, dy] of offsets) {
+      const pt = clamp(cx + dx, cy + dy);
+      const hitNode = collidesAny(pt.x, pt.y, nodeObstacles);
+      const hitLabel = collidesAny(pt.x, pt.y, labelBoxes);
+      if (!hitNode && !hitLabel) {
+        labelBoxes.push({ x: pt.x, y: pt.y, w, h });
+        return pt;
+      }
+      // Heavily penalize overlapping node boxes/text so fallback prefers inter-layer gaps.
+      const nodePenalty = nodeObstacles.reduce((sum, b) => sum + overlapArea(pt.x, pt.y, w + padX * 2, h + padY * 2, b.x, b.y, b.w, b.h), 0) * 1000;
+      const labelPenalty = labelBoxes.reduce((sum, b) => sum + overlapArea(pt.x, pt.y, w + padX * 2, h + padY * 2, b.x, b.y, b.w, b.h), 0) * 10;
+      const distPenalty = Math.hypot(pt.x - cx, pt.y - cy) * 0.05;
+      const score = nodePenalty + labelPenalty + distPenalty;
+      if (score < bestScore) {
+        bestScore = score;
+        best = pt;
+      }
+    }
+
+    const chosen = best || clamp(cx, cy - 26);
+    labelBoxes.push({ x: chosen.x, y: chosen.y, w, h });
+    return chosen;
+  }
+
+  function buildGraph() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    const grouped = layers.map(l => ({
+      layer: l,
+      nodes: data.nodes.filter(n => n.layer === l.id)
+    })).filter(g => g.nodes.length > 0);
+
+    const maxCols = Math.max(1, ...grouped.map(g => g.nodes.length));
+    const width = Math.max(780, PAD_X * 2 + maxCols * NODE_W + (maxCols - 1) * COL_GAP);
+    const height = Math.max(380, PAD_Y * 2 + grouped.length * (NODE_H + 40) + Math.max(0, grouped.length - 1) * (ROW_GAP - 40));
+    svg.setAttribute("width", String(width));
+    svg.setAttribute("height", String(height));
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+    svg.appendChild(svgEl("title", { id: "topology-title" }, `${data.title}${t().svgTitleSuffix}`));
+    svg.appendChild(svgEl("desc", { id: "topology-desc" },
+      t().svgDesc(data.layers.length, data.nodes.length, data.edges.length)));
+
+    const defs = svgEl("defs");
+    const makeMarker = (id, colorVar) => {
+      const m = svgEl("marker", {
+        id, viewBox: "0 0 10 10", refX: "9", refY: "5",
+        markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse"
+      });
+      m.appendChild(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: colorVar }));
+      return m;
+    };
+    defs.appendChild(makeMarker("arrow-default", "var(--edge-stroke)"));
+    defs.appendChild(makeMarker("arrow-up", "var(--upstream)"));
+    defs.appendChild(makeMarker("arrow-down", "var(--downstream)"));
+    defs.appendChild(makeMarker("arrow-flow", "var(--flow)"));
+    svg.appendChild(defs);
+
+    const bandLayer = svgEl("g");
+    const edgeLayer = svgEl("g");
+    const nodeLayer = svgEl("g");
+    const labelLayer = svgEl("g");
+    svg.appendChild(bandLayer);
+    svg.appendChild(edgeLayer);
+    svg.appendChild(nodeLayer);
+    svg.appendChild(labelLayer);
+
+    const nodeObstacles = [];
+    const placedLabelBoxes = [];
+
+    grouped.forEach((g, rowIdx) => {
+      const bandY = PAD_Y + rowIdx * ROW_GAP;
+      const bandH = NODE_H + 40;
+      bandLayer.appendChild(svgEl("rect", {
+        class: "layer-band", x: 16, y: bandY, width: width - 32, height: bandH
+      }));
+      bandLayer.appendChild(svgEl("text", {
+        class: "layer-title", x: 28, y: bandY + 19
+      }, g.layer.name));
+      // Reserve layer title header area so edge labels do not cover layer names.
+      const titleW = estimateLabelWidth(g.layer.name);
+      nodeObstacles.push({ x: 28 + titleW / 2, y: bandY + 14, w: titleW + 8, h: 18 });
+
+      const rowWidth = g.nodes.length * NODE_W + (g.nodes.length - 1) * COL_GAP;
+      const startX = (width - rowWidth) / 2;
+      g.nodes.forEach((n, colIdx) => {
+        const x = startX + colIdx * (NODE_W + COL_GAP);
+        const y = bandY + 28;
+        positions.set(n.id, { x, y });
+        nodeObstacles.push({ x: x + NODE_W / 2, y: y + NODE_H / 2, w: NODE_W + 10, h: NODE_H + 10 });
+
+        const grp = svgEl("g", {
+          class: "node-group",
+          "data-id": n.id,
+          tabindex: "0",
+          role: "button",
+          "aria-pressed": "false",
+          "aria-label": `${n.name} (${g.layer.name}): ${n.role}`
+        });
+        grp.appendChild(svgEl("rect", { class: "node-focus-ring", x: x - 4, y: y - 4, width: NODE_W + 8, height: NODE_H + 8 }));
+        grp.appendChild(svgEl("rect", { class: "node-box", x, y, width: NODE_W, height: NODE_H }));
+        const maxName = SCHEMA_RULES.nodeNameDisplayMax;
+        const maxPath = SCHEMA_RULES.nodePathDisplayMax;
+        const shortName = n.name.length > maxName ? n.name.slice(0, maxName - 1) + "…" : n.name;
+        const shortPath = n.path.length > maxPath ? "…" + n.path.slice(-(maxPath - 1)) : n.path;
+        grp.appendChild(svgEl("text", { class: "node-name", x: x + 12, y: y + 27 }, shortName));
+        grp.appendChild(svgEl("text", { class: "node-sub", x: x + 12, y: y + 48 }, shortPath));
+        grp.addEventListener("click", () => selectNode(n.id));
+        grp.addEventListener("keydown", ev => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectNode(n.id); }
+        });
+        nodeLayer.appendChild(grp);
+      });
+    });
+
+    data.edges.forEach((e, idx) => {
+      const p1 = positions.get(e.from);
+      const p2 = positions.get(e.to);
+      if (!p1 || !p2) return;
+
+      let x1 = p1.x + NODE_W / 2;
+      let y1 = p1.y + NODE_H;
+      let x2 = p2.x + NODE_W / 2;
+      let y2 = p2.y;
+      let d;
+      let midX;
+      let midY;
+
+      if (e.from === e.to) {
+        x1 = p1.x + NODE_W;
+        y1 = p1.y + 18;
+        x2 = p1.x + NODE_W;
+        y2 = p1.y + NODE_H - 18;
+        d = `M ${x1} ${y1} C ${x1 + 52} ${y1 - 14}, ${x2 + 52} ${y2 + 14}, ${x2} ${y2}`;
+        midX = x1 + 42;
+        midY = p1.y + NODE_H / 2;
+      } else if (Math.abs(p1.y - p2.y) < 10) {
+        y1 = p1.y + NODE_H / 2;
+        y2 = p2.y + NODE_H / 2;
+        x1 = p1.x < p2.x ? p1.x + NODE_W : p1.x;
+        x2 = p1.x < p2.x ? p2.x : p2.x + NODE_W;
+        const arcY = y1 - 24 - (idx % 2) * 14;
+        d = `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${arcY}, ${x2} ${y2}`;
+        midX = (x1 + x2) / 2;
+        midY = (y1 + 2 * arcY + y2) / 4;
+      } else {
+        const goingUp = p1.y > p2.y;
+        if (goingUp) {
+          y1 = p1.y;
+          y2 = p2.y + NODE_H;
+        }
+        const span = Math.abs(y2 - y1);
+        const longJumpOffset = span > ROW_GAP * 1.4 ? ((idx % 2 === 0 ? 1 : -1) * 96) : 0;
+        const dy = Math.max(38, span * 0.45);
+        const c1x = x1 + longJumpOffset;
+        const c2x = x2 + longJumpOffset;
+        const c1y = y1 <= y2 ? y1 + dy : y1 - dy;
+        const c2y = y1 <= y2 ? y2 - dy : y2 + dy;
+        d = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+        midX = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+        midY = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
+      }
+
+      const path = svgEl("path", {
+        class: "edge-path",
+        "data-id": e.id,
+        d,
+        "marker-end": "url(#arrow-default)"
+      });
+      const fromName = nodeMap.get(e.from)?.name || e.from;
+      const toName = nodeMap.get(e.to)?.name || e.to;
+      path.appendChild(svgEl("title", {}, `${fromName} -> ${toName}: ${e.label}`));
+      edgeLayer.appendChild(path);
+
+      const maxEdgeLabel = SCHEMA_RULES.edgeLabelMaxLength;
+      const concise = e.label.length > maxEdgeLabel ? e.label.slice(0, maxEdgeLabel - 1) + "…" : e.label;
+      const pillW = estimateLabelWidth(concise);
+      const pillH = 20;
+      const placed = placeLabelBox(
+        midX,
+        midY,
+        pillW,
+        pillH,
+        nodeObstacles,
+        placedLabelBoxes,
+        { width, height }
+      );
+
+      const lgrp = svgEl("g", {
+        class: "edge-label-group" + (showEdgeLabels ? "" : " hidden-label"),
+        "data-id": e.id,
+        role: "note",
+        "aria-label": t().edgeGroupAria(fromName, toName, e.label)
+      });
+      lgrp.appendChild(svgEl("title", {}, `${fromName} -> ${toName}: ${e.label}`));
+      lgrp.appendChild(svgEl("rect", {
+        class: "edge-label-pill",
+        x: placed.x - pillW / 2,
+        y: placed.y - pillH / 2,
+        width: pillW,
+        height: pillH
+      }));
+      lgrp.appendChild(svgEl("text", {
+        class: "edge-label-text",
+        x: placed.x,
+        y: placed.y
+      }, concise));
+      labelLayer.appendChild(lgrp);
+    });
+  }
+
+  function updateHighlights() {
+    const nodeGroups = svg.querySelectorAll(".node-group");
+    const edgePaths = svg.querySelectorAll(".edge-path");
+    const edgeLabels = svg.querySelectorAll(".edge-label-group");
+    nodeGroups.forEach(g => {
+      g.setAttribute("class", "node-group");
+      g.setAttribute("aria-pressed", "false");
+    });
+    edgePaths.forEach(p => {
+      p.setAttribute("class", "edge-path");
+      p.setAttribute("marker-end", "url(#arrow-default)");
+    });
+    edgeLabels.forEach(l => {
+      l.setAttribute("class", "edge-label-group" + (showEdgeLabels ? "" : " hidden-label"));
+    });
+
+    const activeFlow = data.flows.find(f => f.id === activeFlowId);
+    if (activeFlow && activeStepIndex >= 0 && activeFlow.steps[activeStepIndex]) {
+      const step = activeFlow.steps[activeStepIndex];
+      const edge = edgeMap.get(step.edge);
+      nodeGroups.forEach(g => {
+        const id = g.getAttribute("data-id");
+        if (edge && (id === edge.from || id === edge.to)) g.classList.add("flow-endpoint");
+        else g.classList.add("dim");
+      });
+      edgePaths.forEach(p => {
+        if (p.getAttribute("data-id") === step.edge) {
+          p.classList.add("flow-active");
+          p.setAttribute("marker-end", "url(#arrow-flow)");
+        } else {
+          p.classList.add("dim");
+        }
+      });
+      edgeLabels.forEach(l => {
+        if (l.getAttribute("data-id") === step.edge) l.classList.add("flow-active");
+        else l.classList.add("dim");
+      });
+      renderStepInspector(activeFlow, activeStepIndex);
+      announce(t().announceStep(activeFlow.name, activeStepIndex + 1, edge ? edge.label : step.edge));
+      return;
+    }
+
+    if (selectedNodeId && nodeMap.has(selectedNodeId)) {
+      const upNodes = new Set();
+      const downNodes = new Set();
+      const edgeStates = new Map();
+      edgePaths.forEach(p => {
+        const eid = p.getAttribute("data-id");
+        const e = edgeMap.get(eid);
+        if (!e) return;
+        if (e.to === selectedNodeId) {
+          upNodes.add(e.from);
+          p.classList.add("upstream");
+          p.setAttribute("marker-end", "url(#arrow-up)");
+          edgeStates.set(eid, "upstream");
+        } else if (e.from === selectedNodeId) {
+          downNodes.add(e.to);
+          p.classList.add("downstream");
+          p.setAttribute("marker-end", "url(#arrow-down)");
+          edgeStates.set(eid, "downstream");
+        } else {
+          p.classList.add("dim");
+          edgeStates.set(eid, "dim");
+        }
+      });
+      edgeLabels.forEach(l => {
+        const st = edgeStates.get(l.getAttribute("data-id"));
+        if (st) l.classList.add(st);
+      });
+      nodeGroups.forEach(g => {
+        const id = g.getAttribute("data-id");
+        if (id === selectedNodeId) {
+          g.classList.add("selected");
+          g.setAttribute("aria-pressed", "true");
+        } else if (upNodes.has(id)) g.classList.add("upstream");
+        else if (downNodes.has(id)) g.classList.add("downstream");
+        else g.classList.add("dim");
+      });
+      const selNode = nodeMap.get(selectedNodeId);
+      renderNodeInspector(selNode);
+      announce(t().announceNode(selNode.name, upNodes.size, downNodes.size));
+      return;
+    }
+
+    if (searchTerm) {
+      const q = searchTerm.toLowerCase();
+      let hits = 0;
+      nodeGroups.forEach(g => {
+        const n = nodeMap.get(g.getAttribute("data-id"));
+        const hit = n && [n.name, n.role, n.path, n.interfaces].some(s => (s || "").toLowerCase().includes(q));
+        if (hit) hits += 1;
+        else g.classList.add("dim");
+      });
+      announce(t().announceSearch(searchTerm, hits));
+    }
+    renderOverviewInspector();
+  }
+
+  function renderOverviewInspector() {
+    document.getElementById("inspector-heading").textContent = t().overviewHeading;
+    document.getElementById("inspector-badge").textContent = t().overviewBadge(data.nodes.length);
+    const body = document.getElementById("inspector-body");
+    body.replaceChildren();
+    body.appendChild(el("p", { style: "margin-top:0;color:var(--muted)" }, t().overviewHint));
+
+    const listTitle = el("div", { className: "kv-label" }, t().allModulesLabel);
+    const ul = el("ul", { className: "rel-list" });
+    data.nodes.forEach(n => {
+      const li = el("li");
+      const btn = el("button", { type: "button", className: "rel-btn" });
+      btn.appendChild(el("strong", {}, n.name));
+      btn.appendChild(el("div", { className: "rel-sub" }, n.role));
+      btn.addEventListener("click", () => selectNode(n.id));
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    body.appendChild(listTitle);
+    body.appendChild(ul);
+  }
+
+  function renderNodeInspector(node) {
+    document.getElementById("inspector-heading").textContent = node.name;
+    const layer = layerMap.get(node.layer);
+    document.getElementById("inspector-badge").textContent = layer ? layer.name.split(" ")[0] : node.layer;
+    const body = document.getElementById("inspector-body");
+    body.replaceChildren();
+
+    const addKv = (label, contentNode) => {
+      const wrap = el("div", { className: "kv" });
+      wrap.appendChild(el("div", { className: "kv-label" }, label));
+      const val = el("div", { className: "kv-val" });
+      val.appendChild(contentNode);
+      wrap.appendChild(val);
+      body.appendChild(wrap);
+    };
+
+    addKv(t().kvRole, document.createTextNode(node.role));
+    addKv(t().kvPath, el("code", { className: "path" }, node.path));
+    if (node.interfaces) addKv(t().kvInterfaces, el("code", { className: "path" }, node.interfaces));
+    if (node.state) addKv(t().kvState, document.createTextNode(node.state));
+
+    const incoming = data.edges.filter(e => e.to === node.id);
+    const outgoing = data.edges.filter(e => e.from === node.id);
+
+    const makeRelSection = (label, edges, peerKey) => {
+      const wrap = el("div", { className: "kv" });
+      wrap.appendChild(el("div", { className: "kv-label" }, `${label} (${edges.length})`));
+      if (!edges.length) {
+        wrap.appendChild(el("div", { style: "color:var(--muted);font-size:12px" }, t().noneText));
+      } else {
+        const ul = el("ul", { className: "rel-list" });
+        edges.forEach(e => {
+          const peer = nodeMap.get(e[peerKey]);
+          const li = el("li");
+          const btn = el("button", { type: "button", className: "rel-btn" });
+          btn.appendChild(el("strong", {}, peer ? peer.name : e[peerKey]));
+          btn.appendChild(el("div", { className: "rel-sub" }, e.label));
+          btn.addEventListener("click", () => selectNode(e[peerKey]));
+          li.appendChild(btn);
+          ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+      }
+      body.appendChild(wrap);
+    };
+
+    makeRelSection(t().kvUpstream, incoming, "from");
+    makeRelSection(t().kvDownstream, outgoing, "to");
+  }
+
+  function renderStepInspector(flow, idx) {
+    const step = flow.steps[idx];
+    const edge = edgeMap.get(step.edge);
+    const fromName = edge && nodeMap.get(edge.from) ? nodeMap.get(edge.from).name : (edge ? edge.from : "");
+    const toName = edge && nodeMap.get(edge.to) ? nodeMap.get(edge.to).name : (edge ? edge.to : "");
+
+    document.getElementById("inspector-heading").textContent = t().flowHeading(flow.name, idx + 1, flow.steps.length);
+    document.getElementById("inspector-badge").textContent = t().flowBadge;
+    const body = document.getElementById("inspector-body");
+    body.replaceChildren();
+
+    const addField = (label, value, isCode = false) => {
+      const wrap = el("div", { className: "kv" });
+      wrap.appendChild(el("div", { className: "kv-label" }, label));
+      const val = el("div", { className: "kv-val" });
+      val.appendChild(isCode ? el("code", { className: "path" }, value) : document.createTextNode(value || "—"));
+      wrap.appendChild(val);
+      body.appendChild(wrap);
+    };
+
+    addField(t().kvDirection, `${fromName} → ${toName}${edge ? ` (${edge.label})` : ""}`);
+    addField(t().kvInput, step.input);
+    addField(t().kvProcess, step.process);
+    addField(t().kvOutput, step.output);
+    if (step.ref) addField(t().kvRef, step.ref, true);
+  }
+
+  function selectNode(id) {
+    activeStepIndex = -1;
+    selectedNodeId = selectedNodeId === id ? null : id;
+    syncStepPillsState();
+    updateHighlights();
+  }
+
+  let renderedFlowId = null;
+
+  function syncStepPillsState() {
+    const pills = document.getElementById("step-pills");
+    pills.querySelectorAll("button.step-pill").forEach((btn, idx) => {
+      const isActive = idx === activeStepIndex;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+  }
+
+  function renderFlowControls(forceRebuild = false) {
+    const sel = document.getElementById("flow-select");
+    const pills = document.getElementById("step-pills");
+    const triggerEl = document.getElementById("flow-trigger");
+
+    const flows = data.flows;
+    if (!flows.length) {
+      sel.replaceChildren(el("option", { value: "" }, t().noFlowsOption));
+      triggerEl.textContent = "";
+      pills.replaceChildren();
+      renderedFlowId = null;
+      return;
+    }
+    if (!sel.options.length) {
+      flows.forEach(f => sel.appendChild(el("option", { value: f.id }, f.name)));
+    }
+    sel.value = activeFlowId;
+    const flow = flows.find(f => f.id === activeFlowId) || flows[0];
+    triggerEl.textContent = flow.trigger ? `${t().triggerPrefix}${flow.trigger}` : "";
+
+    if (!forceRebuild && renderedFlowId === flow.id && pills.children.length === flow.steps.length) {
+      syncStepPillsState();
+      return;
+    }
+
+    const focusedStepAttr = document.activeElement && pills.contains(document.activeElement)
+      ? document.activeElement.getAttribute("data-step-idx")
+      : null;
+
+    pills.replaceChildren();
+    flow.steps.forEach((st, idx) => {
+      const edge = edgeMap.get(st.edge);
+      const btn = el("button", {
+        type: "button",
+        className: "step-pill" + (idx === activeStepIndex ? " active" : ""),
+        "data-step-idx": String(idx),
+        "aria-pressed": idx === activeStepIndex ? "true" : "false"
+      }, `${idx + 1}. ${edge ? edge.label : st.edge}`);
+      btn.addEventListener("click", () => {
+        selectedNodeId = null;
+        activeStepIndex = activeStepIndex === idx ? -1 : idx;
+        syncStepPillsState();
+        updateHighlights();
+      });
+      pills.appendChild(btn);
+    });
+    renderedFlowId = flow.id;
+
+    if (focusedStepAttr !== null) {
+      const targetBtn = pills.querySelector(`button[data-step-idx="${focusedStepAttr}"]`);
+      if (targetBtn) targetBtn.focus();
+    }
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById("mod-table-body");
+    tbody.replaceChildren();
+    data.nodes.forEach(n => {
+      const tr = el("tr");
+      const layer = layerMap.get(n.layer);
+      tr.appendChild(el("td", {}, layer ? layer.name : n.layer));
+      const nameTd = el("td");
+      nameTd.appendChild(el("strong", {}, n.name));
+      tr.appendChild(nameTd);
+      tr.appendChild(el("td", {}, n.role));
+      const pathTd = el("td");
+      pathTd.appendChild(el("code", { className: "path" }, n.path));
+      tr.appendChild(pathTd);
+      tr.appendChild(el("td", {}, n.interfaces || "—"));
+      tbody.appendChild(tr);
+    });
+  }
+
+  function resetAll() {
+    selectedNodeId = null;
+    activeStepIndex = -1;
+    searchTerm = "";
+    document.getElementById("search-input").value = "";
+    syncStepPillsState();
+    updateHighlights();
+    announce(t().announceReset);
+  }
+
+  document.getElementById("flow-select").addEventListener("change", ev => {
+    activeFlowId = ev.target.value;
+    activeStepIndex = 0;
+    selectedNodeId = null;
+    renderFlowControls(true);
+    updateHighlights();
+  });
+  document.getElementById("step-prev").addEventListener("click", () => {
+    const flow = data.flows.find(f => f.id === activeFlowId);
+    if (!flow || !flow.steps.length) return;
+    selectedNodeId = null;
+    activeStepIndex = activeStepIndex <= 0 ? flow.steps.length - 1 : activeStepIndex - 1;
+    syncStepPillsState();
+    updateHighlights();
+  });
+  document.getElementById("step-next").addEventListener("click", () => {
+    const flow = data.flows.find(f => f.id === activeFlowId);
+    if (!flow || !flow.steps.length) return;
+    selectedNodeId = null;
+    activeStepIndex = activeStepIndex >= flow.steps.length - 1 ? 0 : activeStepIndex + 1;
+    syncStepPillsState();
+    updateHighlights();
+  });
+
+  const btnToggleLabels = document.getElementById("btn-toggle-labels");
+  btnToggleLabels.addEventListener("click", () => {
+    showEdgeLabels = !showEdgeLabels;
+    btnToggleLabels.setAttribute("aria-pressed", showEdgeLabels ? "true" : "false");
+    btnToggleLabels.textContent = showEdgeLabels ? t().labelsOn : t().labelsOff;
+    updateHighlights();
+    announce(showEdgeLabels ? t().announceLabelsOn : t().announceLabelsOff);
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", resetAll);
+
+  const searchInput = document.getElementById("search-input");
+  searchInput.addEventListener("input", ev => {
+    searchTerm = ev.target.value.trim();
+    selectedNodeId = null;
+    activeStepIndex = -1;
+    syncStepPillsState();
+    updateHighlights();
+  });
+  searchInput.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      if (searchInput.value) {
+        resetAll();
+      } else {
+        searchInput.blur();
+      }
+    }
+  });
+
+  const flowSelect = document.getElementById("flow-select");
+  flowSelect.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      flowSelect.blur();
+    }
+  });
+
+  const tablist = document.getElementById("view-tablist");
+  const tabGraph = document.getElementById("tab-graph");
+  const tabTable = document.getElementById("tab-table");
+  const tabs = [tabGraph, tabTable];
+
+  function activateTab(mode, focusTab = false) {
+    activeTabMode = mode;
+    const isGraph = mode === "graph";
+    tabGraph.classList.toggle("active", isGraph);
+    tabGraph.setAttribute("aria-selected", String(isGraph));
+    tabGraph.setAttribute("tabindex", isGraph ? "0" : "-1");
+    tabTable.classList.toggle("active", !isGraph);
+    tabTable.setAttribute("aria-selected", String(!isGraph));
+    tabTable.setAttribute("tabindex", !isGraph ? "0" : "-1");
+    graphWs.classList.toggle("hidden", !isGraph);
+    tableWs.classList.toggle("active", !isGraph);
+    if (focusTab) (isGraph ? tabGraph : tabTable).focus();
+  }
+  tabGraph.addEventListener("click", () => activateTab("graph"));
+  tabTable.addEventListener("click", () => activateTab("table"));
+
+  tablist.addEventListener("keydown", ev => {
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    let nextIdx = null;
+    if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+    else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (ev.key === "Home") nextIdx = 0;
+    else if (ev.key === "End") nextIdx = tabs.length - 1;
+    if (nextIdx !== null) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      activateTab(nextIdx === 0 ? "graph" : "table", true);
+    }
+  });
+
+  document.addEventListener("keydown", ev => {
+    const target = ev.target;
+    const tag = target && target.tagName ? target.tagName.toUpperCase() : "";
+    const inFormControl = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (target && target.isContentEditable);
+    const inTablist = Boolean(target && target.closest && target.closest('[role="tablist"]'));
+    const inTableView = activeTabMode === "table" || Boolean(target && target.closest && target.closest("#table-workspace"));
+
+    if (ev.key === "Escape") {
+      if (inFormControl) {
+        if (tag === "INPUT" && target.value) {
+          ev.preventDefault();
+          resetAll();
+        } else {
+          target.blur();
+        }
+        return;
+      }
+      resetAll();
+      return;
+    }
+
+    if (inFormControl || inTablist || inTableView) return;
+    if (ev.key === "ArrowRight") document.getElementById("step-next").click();
+    if (ev.key === "ArrowLeft") document.getElementById("step-prev").click();
+  });
+
+  buildGraph();
+  renderFlowControls(true);
+  renderTable();
+  updateHighlights();
+})();
+</script>
+</body>
+</html>

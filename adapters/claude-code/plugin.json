@@ -1,0 +1,10 @@
+{
+  "name": "ff66ccff",
+  "version": "4.0.0",
+  "description": "Lightweight self-contained cross-harness workflow skills (DeepSeek Harness & Agent Skills compatible): ff66ccff router plus ff-initial, ff-design, ff-specwrite, ff-develop, ff-debug, ff-review, ff-update, ff-perf, and ff-visualize.",
+  "author": {
+    "name": "ff66ccff"
+  },
+  "license": "MIT",
+  "skills": "./skills"
+}

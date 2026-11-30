@@ -1,6 +1,6 @@
 ---
 name: ff-initial
-description: Use when the user asks to initialize a new repository, set up engineering conventions for an existing project, scaffold directory structure, write or update AGENTS.md, or configure git worktrees.
+description: Use when the user asks to initialize a new repository, set up engineering conventions for an existing project, scaffold directory structure, write or update AGENTS.md, or configure git worktrees. 中文触发：项目初始化、AGENTS.md、git worktree 配置；已有规范直接写业务代码用 ff-develop。
 ---
 
 # 项目初始化与工作区配置（ff-initial）

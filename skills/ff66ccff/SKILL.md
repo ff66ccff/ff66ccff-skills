@@ -1,6 +1,6 @@
 ---
 name: ff66ccff
-description: Use when the user explicitly invokes ff66ccff, asks which workflow skill fits the current situation, or asks to resume progress, write a session handoff, or run a retrospective.
+description: Use when the user explicitly invokes ff66ccff, asks which workflow skill fits the current situation, or asks to resume progress, write a session handoff, or run a retrospective. 中文触发：工作流导航、恢复进度（resume）、交接单（handoff）、阶段复盘（retro）；仅需绘制架构图时用 ff-visualize。
 ---
 
 # 工作流导航与会话管家（ff66ccff）
@@ -11,16 +11,18 @@ description: Use when the user explicitly invokes ff66ccff, asks which workflow 
 
 ---
 
-## 一、按当前场景选技能
+## 一、按当前场景与规模选技能
 
-### 主干开发流（可按项目清晰度从任意一步切入）
+### 主干开发流（可按任务规模 S / M / L 裁剪）
+
+> 明确需求可直接进 `ff-develop` 按 **S / M / L** 规模裁剪步骤（涉及鉴权、加密、数据迁移等高风险改动自动升档，规则见 `ff-develop`）；方向模糊则先走 `ff-design`。
 
 | 你现在的情况 | 推荐技能 | 核心产出 |
 | :--- | :--- | :--- |
 | 新仓库起步、补齐规范或建隔离工作树 | `ff-initial` | 目录骨架、`AGENTS.md`、`.worktrees/<feature>` |
 | 想法还模糊，有多种产品或交互走法 | `ff-design` | `docs/specs/<feature>/design.md` |
 | 方向已拍板，需要开源选型与模块解耦 | `ff-specwrite` | `docs/specs/<feature>/spec.md` |
-| 规格明确或单文件小改，准备写代码 | `ff-develop` | `docs/specs/<feature>/tasks.md` 与代码实现 |
+| 规格明确或 S/M 档明确改动，准备写代码 | `ff-develop` | `docs/specs/<feature>/tasks.md`（按需）与代码实现 |
 | 遇到报错、测试失败或线上回归 | `ff-debug` | 复现命令、根因定位与回归测试修复 |
 | 代码写完，准备合并前审查与简化 | `ff-review` | 审查结论、P0/P1 修复与等价简化 |
 | 开发收尾，要清理、提交、推 PR 或删工作树 | `ff-update` | 干净提交、PR 或清理后的工作区 |
@@ -38,10 +40,10 @@ description: Use when the user explicitly invokes ff66ccff, asks which workflow 
 
 每完成一个阶段（设计拍板、任务实现、审查结束），**默认原地继续**；仅在满足以下情况之一时切换方式：
 
-- **下一步与当前完全独立**（例如转去处理另一个不相关任务）→ 使用 `/clear` 清空上下文；
+- **下一步与当前完全独立**（例如转去处理另一个不相关任务）→ 清空当前会话上下文（使用宿主提供的清空或新会话能力）；
 - **要跨会话、换工作区或移交他人** → 按下文写 `handoff.md` 交接单；
 - **子任务边界清晰、只需要结果回传** → 派发独立子代理执行；
-- **对话过长、开始变慢或遗忘前文（约 150k tokens）** → 在阶段边界执行 `compact`（不要在阶段中途压缩）。
+- **对话过长、开始变慢或开始遗忘前文（接近上下文上限约 70–80%）** → 在阶段边界压缩上下文（不要在阶段中途压缩；具体命令按宿主提供的能力执行）。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: ff-perf
-description: Use when running benchmarks, establishing performance baselines, profiling latency, throughput, memory, database, or rendering bottlenecks, or researching optimization options.
+description: Use when running benchmarks, establishing performance baselines, profiling latency, throughput, memory, database, or rendering bottlenecks, or researching optimization options. 中文触发：性能跑分、瓶颈剖析、卡顿与延迟调优；非性能报错排障用 ff-debug。
 ---
 
 # 性能基准、瓶颈剖析与调优闭环（ff-perf）

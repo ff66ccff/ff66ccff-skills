@@ -1,10 +1,19 @@
 # 架构地图 JSON 字段规范与最小示例（ff-visualize）
 
-## 字段约束速查
+## 硬性校验约束（与 `map-template.html` 运行时严格对齐）
 
-- **顶层必填**：`title`、`summary`、`snapshot`、`meta`（含 `lang`）、`layers`、`nodes`、`edges`、`flows`。
-- **引用完整性**：`nodes[].layer` 必须存在于 `layers[].id`；`edges[].from` / `to` 必须存在于 `nodes[].id`；`flows[].steps[].edge` 必须存在于 `edges[].id`。
-- **路径与标识**：`id` 仅含字母、数字与 `._-`；`path` 与 `ref` 使用仓库相对路径；禁止保留 `is_template_example: true`。
+- **严格字段白名单（严禁新增额外字段）**：以下各层级均启用白名单校验，**出现任何未列出的字段都会触发致命错误并中止页面渲染**。
+- **顶层字段**：必填 `title`、`summary`、`snapshot`（均为非空字符串）以及 `layers`、`nodes`、`edges`、`flows`（均为非空数组）；可选 `meta`（对象）。
+- **`meta` 允许字段**：`lang`（**仅限 `"en"` 或 `"zh-CN"`**；省略时默认英文界面，**中文交付物必须显式写 `"zh-CN"`**）、`is_template_example`（布尔值，交付时**必须删除或省略**）。
+- **各数组元素允许字段**：
+  - `layers[]`：必填 `id`、`name`；
+  - `nodes[]`：必填 `id`、`name`、`layer`、`role`、`path`（仓库相对路径，禁止绝对路径）；可选字符串 `interfaces`、`state`；
+  - `edges[]`：必填 `id`、`from`、`to`、`label`（建议 ≤ 24 字）；
+  - `flows[]`：必填 `id`、`name`、`steps`（非空数组）；可选字符串 `trigger`；
+  - `flows[].steps[]`：必填 `edge`、`input`、`process`、`output`；可选字符串 `ref`。
+- **标识与引用完整性**：
+  - 所有 `id` 必须匹配 `^[a-zA-Z0-9][a-zA-Z0-9._-]*$`（**必须以字母或数字开头**，且同层级唯一）；
+  - `nodes[].layer` 必须存在于 `layers[].id`；`edges[].from` / `to` 必须存在于 `nodes[].id`；`flows[].steps[].edge` 必须存在于 `edges[].id`。
 
 ## 最小可运行示例
 

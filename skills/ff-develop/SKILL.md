@@ -1,14 +1,17 @@
 ---
 name: ff-develop
-description: Use when implementing an approved spec, a selected optimization, or a multi-step coding request whose direction is already settled and that benefits from task breakdown, isolated git worktrees, and subagent TDD execution.
+description: Use when implementing an approved spec, a selected optimization, or a coding request whose direction is already settled. 中文触发：按已确认规格或明确需求编码实现；需求模糊时先用 ff-design，排障定位未明根因时先用 ff-debug。
 ---
 
 # 任务拆解与子代理实现（ff-develop）
 
-- **适用时机**：`spec.md` 已确认，或用户提出方向明确的多步骤编码需求。
-- **快捷路径**：单文件明确小改动可以直接跳过“第二步（`tasks.md`）”，进入第三步实施。
-- **暂停条件**：多模块开发但缺少关键规格时，先停下来询问用户是否先跑 `ff-specwrite`。
-- **最终产出**：通过全量测试的代码改动与更新后的 `docs/specs/<feature>/tasks.md`，收尾自动衔接 `ff-review`。
+- **适用时机**：`spec.md` 已确认，或用户提出方向明确的编码需求。
+- **按规模分级裁剪**（涉及鉴权、加密、支付、数据迁移或公开契约变更等高风险改动，即使只动单文件也自动升档）：
+  - **S 档（单文件低风险小改）**：跳过 worktree 与 `tasks.md`，直接按 TDD 实施并做聚焦审查；
+  - **M 档（2–3 文件明确改动）**：默认不建 worktree、不强制写 `spec.md`，按需写极简 `tasks.md`，保留 TDD 与 `ff-review`；
+  - **L 档（跨模块、高风险或依赖复杂）**：走完整流程（`spec.md` 门禁 + 隔离 worktree + `tasks.md` + 子代理 TDD + `ff-review`）。
+- **暂停条件**：L 档开发但缺少规格，或本次改动落入某份 `spec.md` 范围且其首行仍为 `Status: draft` 时，先停手请用户确认批准或补跑 `ff-specwrite`。
+- **最终产出**：通过全量测试的代码改动与更新后的 `docs/specs/<feature>/tasks.md`（如启用），收尾自动衔接 `ff-review`。
 
 ---
 
@@ -21,20 +24,20 @@ description: Use when implementing an approved spec, a selected optimization, or
 
 ---
 
-## 第一步：检查基线并建隔离工作区
+## 第一步：核验规格门禁、基线与工作区
 
-1. **读齐输入**：读取 `docs/specs/<feature>/spec.md`（如有）和仓库根目录的 `AGENTS.md`。
+1. **读齐输入并验门禁**：读取仓库根目录的 `AGENTS.md` 及与本次改动对应的 `docs/specs/<feature>/spec.md`（如有）。若存在对应 `spec.md` 但首行不是 `Status: approved (...)`，**暂停编码**，先在主会话向用户确认是否批准或继续修订。
 2. **确认基线全绿**：先跑一遍现有测试和类型检查。如果基线本身已经报错，先转 `ff-debug` 或告知用户，绝不在坏基线上继续叠代码。
-3. **建立隔离工作树（Worktree）**（多任务开发优先使用；若已在 worktree 或环境受限，直接在当前特性分支开发）：
+3. **建立隔离工作树（Worktree）**（仅 L 档多任务开发优先使用；S/M 档、已在 worktree 或环境受限时直接在当前分支开发）：
    - 先运行 `git check-ignore -q .worktrees/`，未忽略则先将 `/.worktrees/` 写入 `.gitignore`；
-   - 执行 `git worktree add ".worktrees/<feature>" -b "feat/<feature>"`（性能调优用 `perf/<feature>`）；
-   - 如果主工作区有尚未提交的 `docs/specs/<feature>/` 或 `bench/` 脚本，先同步复制进新工作树，避免子代理读不到或后续合并冲突。
+   - 若主工作区有尚未提交的 `docs/specs/<feature>/` 或 `bench/` 文件：**未跟踪文件**可在建好 worktree 后直接移入（而非复制），**已跟踪但有未提交修改的文件**应先经用户确认提交或 `git stash` 后再于新工作树恢复，避免留下重复副本或误删状态；
+   - 执行 `git worktree add ".worktrees/<feature>" -b "feat/<feature>"`（性能调优用 `perf/<feature>`）。
 
 ---
 
-## 第二步：按依赖顺序写 `tasks.md`
+## 第二步：按依赖顺序写 `tasks.md`（S 档跳过，M 档按需）
 
-多步需求写入 `docs/specs/<feature>/tasks.md`；如果文件已存在，直接从第一个未勾选的 `- [ ]` 继续。
+写入 `docs/specs/<feature>/tasks.md`；如果文件已存在，直接从第一个未勾选的 `- [ ]` 继续。
 
 - **任务排序原则**（严格按 `spec.md` 的单向依赖顺序）：
   1. 最上游的纯类型与接口契约；
@@ -51,11 +54,11 @@ description: Use when implementing an approved spec, a selected optimization, or
 ### 串行还是并行？
 - **性能调优任务（`OPT-*`）**：一律逐个串行执行并逐项复测，防止并发争抢 CPU/I/O 污染跑分。
 - **普通功能任务**：只有当前置依赖全部完成、且独占文件白名单毫无交集时，才可并行派发；否则逐个串行派发**全新上下文子代理**。
-- **宿主不支持子代理时**：在主会话严格按同样顺序逐项执行。
+- **S/M 档或宿主不支持子代理时**：在主会话严格按同样顺序与 TDD 纪律执行。
 
 ### 给子代理传什么（精简上下文）
-- 只传 4 样东西：`spec.md` 路径、当前 `T-n` 任务描述、允许修改的文件白名单、验证命令；不复制粘贴长段聊天历史。
-- 明确约束子代理**不要执行 `git push`**。
+- 只传 5 样东西：`spec.md` 路径、当前 `T-n` 任务描述、允许修改的文件白名单、验证命令，以及 4 条硬规则的压缩版（或 `AGENTS.md` 路径并要求先读）；不复制粘贴长段聊天历史。
+- 明确约束子代理**不要执行 `git commit` 或 `git push`**，提交由主代理统一处理。
 
 ### 红-绿-重构循环
 1. 先在真实行为测试入口写一个能明确指出故障的测试，并**亲眼运行确认失败（红灯）**；
@@ -66,7 +69,7 @@ description: Use when implementing an approved spec, a selected optimization, or
 
 ## 第四步：独立验收、本地快照与收尾审查
 
-1. **逐项核验**：每完成一个 `T-n`，主代理检查 `git diff` 确认未越界修改无关文件，亲自重跑验证命令确认全绿，再把 `tasks.md` 勾选为 `- [x]`。
+1. **逐项核验**：每完成一个 `T-n`，主代理用 `git status --short` 与 `git diff` 检查改动范围，确认未越界修改无关文件（含新增的未跟踪文件），亲自重跑验证命令确认全绿，再把 `tasks.md` 勾选为 `- [x]`。
 2. **本地快照**：可在特性分支按任务打原子本地提交（如 `chore(task): complete T-1`）。
 3. **性能调优专属裁决**：若承接 `ff-perf`，每落地一个优化点就用原 `bench/` 脚本同条件复测——有效保留，无效立即回滚。
 4. **收尾联动**：全部任务完成后，跑通完整测试、类型检查与构建，**自动加载 `ff-review`** 完成合并前审查与代码简化。

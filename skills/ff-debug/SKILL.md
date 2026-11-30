@@ -1,6 +1,6 @@
 ---
 name: ff-debug
-description: Use when encountering a bug, runtime error, test failure, broken UI state, flaky behavior, or regression where the root cause is not yet proven.
+description: Use when encountering a bug, runtime error, test failure, broken UI state, flaky behavior, or regression where the root cause is not yet proven. 中文触发：排查报错、测试失败、偶发 bug 或历史回归；仅需代码审查或简化时改用 ff-review。
 ---
 
 # 系统化复现与根因排障（ff-debug）
@@ -31,11 +31,11 @@ description: Use when encountering a bug, runtime error, test failure, broken UI
 ## 第二步：缩小范围，用可验证假设追查根因
 
 1. **缩减至最小必红场景**：逐项去掉无关输入、调用方和配置，每删一项重跑一次复现命令，只保留触发故障的最小要素。
-2. **历史回归优先二分**：如果是“某旧版本正常、现在坏了”，直接用第一步的复现命令跑二分查找锁定引入提交（查明后务必还原）：
+2. **历史回归优先二分**：如果是“某旧版本正常、现在坏了”，先确认工作区干净（`git status --short`，有未提交改动先用 `git stash`），再用第一步的复现命令跑二分查找（需确保退出码契约：`0`=正常、`1–127` 且非 `125`=复现报错、`125`=跳过不可构建提交、`≥128`=中止二分如被信号打断；查明后务必还原）：
    ```sh
    git bisect start <bad> <good>
    git bisect run <repro-cmd>
-   # 查明提交后务必还原：
+   # 查明提交后务必还原（若之前 stash 过，按需 git stash pop）：
    git bisect reset
    ```
 3. **多假设单变量验证**：列出 **3–5 个可证伪假设**（格式：“如果 X 是根因，那么改动 Y 会让症状消失或加剧”），顺着数据流往上游倒推**正确状态第一次变脏的位置**：
@@ -50,5 +50,5 @@ description: Use when encountering a bug, runtime error, test failure, broken UI
 2. **源头最小修复**：只在出错源头做最小改动，不在下游塞空值掩盖症状，也不顺手重构无关代码。
 3. **清场与核验**：
    - 重跑回归测试、最初未缩减的复现场景以及关联测试套件，确认全绿；
-   - 用 `grep` 清理全部 `[DEBUG-*]` 临时日志与排障脚本；
+   - 用 `grep` 搜索并清理全部 `[DEBUG-*]` 临时日志与排障脚本；
    - 向用户简明汇报：**复现命令、根因 `文件:行号`、回归测试路径**。

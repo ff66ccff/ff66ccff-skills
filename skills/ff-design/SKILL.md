@@ -1,6 +1,6 @@
 ---
 name: ff-design
-description: Use when the user brings a vague or open-ended feature idea with multiple possible product or UX directions that need clarifying questions, and before any spec or code exists.
+description: Use when the user brings a vague or open-ended feature idea with multiple possible product or UX directions that need clarifying questions, and before any spec or code exists. 中文触发：模糊需求发散与交互收敛（design.md）；需求已明确时改用 ff-specwrite 或 ff-develop。
 ---
 
 # 需求发散与分轮收敛（ff-design）

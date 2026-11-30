@@ -1,6 +1,6 @@
 ---
 name: ff-specwrite
-description: Use when the user explicitly asks for a technical specification, or immediately after design.md or perf.md options have been confirmed by the user and require open-source reuse evaluation and FR/DP module decoupling.
+description: Use when the user explicitly asks for a technical specification, or immediately after design.md or perf.md options have been confirmed by the user and require open-source reuse evaluation and FR/DP module decoupling. 中文触发：明确要求或上游方案拍板后编写技术规格（spec.md）；方向未收敛时先用 ff-design。
 ---
 
 # 技术规格与模块解耦（ff-specwrite）
